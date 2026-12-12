@@ -4,6 +4,10 @@ Extensão para Chrome/Edge/Brave que impede sites da sua lista de aparecerem no 
 
 ## Instalar
 
+**Pelo zip:** baixe `history-blocker-<versão>.zip` em [Releases](https://github.com/LeoFalco/history-blocker/releases), descompacte e siga os passos abaixo escolhendo a pasta descompactada.
+
+**Pelo código:**
+
 1. Abra `chrome://extensions` e ative o **Modo do desenvolvedor**.
 2. Clique em **Carregar sem compactação** e escolha esta pasta.
 3. Clique no ícone da extensão para abrir a página de gerenciamento.
@@ -19,11 +23,15 @@ Extensão para Chrome/Edge/Brave que impede sites da sua lista de aparecerem no 
 
 - Não é modo anônimo: cookies, cache e o histórico do servidor/provedor não mudam.
 
-## Teste
+## Desenvolvimento
 
 ```sh
-npm test
+npm test                       # testes
+./scripts/build.sh             # gera dist/history-blocker-<versão>.zip
+python3 scripts/make-icons.py  # regera os ícones (precisa do Pillow)
 ```
+
+Privacidade: veja [PRIVACY.md](PRIVACY.md).
 
 ## Licença
 
