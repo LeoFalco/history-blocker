@@ -10,9 +10,9 @@ Extensão para Chrome/Edge/Brave que impede sites da sua lista de aparecerem no 
 
 ## Uso
 
-- **Bloquear:** digite o domínio (ou cole um link) e clique em **Bloquear**. As visitas antigas do site também são apagadas.
+- **Bloquear:** digite o domínio (ou cole um link) e clique em **Bloquear**. Se o site já tem visitas no histórico, a extensão mostra quantas são e oferece **Apagar**.
 - **Visitados recentemente:** lista os sites dos últimos 7 dias; bloqueie com um clique.
-- **Apagar visitas antigas de todos:** limpa de novo o histórico de todos os sites da lista.
+- **Apagar todas as páginas antigas:** aparece quando mais de um site bloqueado ainda tem visitas antigas.
 - **Remover:** desbloqueia o site (dá para desfazer pelo aviso que aparece).
 
 ## Limites

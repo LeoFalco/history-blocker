@@ -8,13 +8,13 @@
 <main>
   <header>
     <h1>History Blocker</h1>
-    <p class="muted">Os sites abaixo nunca ficam no seu histórico. Ao bloquear um site, as visitas antigas dele também são apagadas.</p>
+    <p class="muted">Os sites abaixo nunca ficam no seu histórico. Visitas de antes do bloqueio aparecem na lista, e você escolhe se quer apagá-las.</p>
   </header>
 
   <section aria-labelledby="h-blocked">
     <div class="section-head">
       <h2 id="h-blocked">Sites bloqueados <span id="blocked-count" class="badge"></span></h2>
-      <button id="purge-all" class="ghost" hidden>Apagar visitas antigas de todos</button>
+      <button id="purge-all" class="ghost" hidden>Apagar todas as páginas antigas</button>
     </div>
     <form id="add-form" class="add" novalidate>
       <label for="add-input" class="sr-only">Site para bloquear</label>
@@ -37,7 +37,7 @@
   </section>
 </main>
 <div id="toast" class="toast" role="status" aria-live="polite" hidden>
-  <span id="toast-msg"></span><button id="toast-undo" class="link" hidden>Desfazer</button>
+  <span id="toast-msg"></span><button id="toast-undo" class="link" hidden></button>
 </div>
 <script type="module" src="options.js"></script>
 </body>

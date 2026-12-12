@@ -4,6 +4,7 @@ const $ = id => document.getElementById(id);
 const WEEK = 7 * 864e5;
 let domains = [];
 let recent = [];
+const oldUrls = new Map(); // domínio → URLs que já estavam no histórico
 let toastTimer;
 
 function favicon(host) {
@@ -13,37 +14,48 @@ function favicon(host) {
   return u.href;
 }
 
-function row(host, meta, label, onClick) {
+function button(label, host, onClick) {
+  const btn = Object.assign(document.createElement('button'), { textContent: label, onclick: onClick });
+  btn.setAttribute('aria-label', `${label}: ${host}`);
+  return btn;
+}
+
+function row(host, meta, ...buttons) {
   const li = document.createElement('li');
   const img = Object.assign(document.createElement('img'), { src: favicon(host), alt: '' });
   const name = Object.assign(document.createElement('span'), { className: 'host', textContent: host });
   const info = Object.assign(document.createElement('span'), { className: 'meta', textContent: meta });
-  const btn = Object.assign(document.createElement('button'), { textContent: label, onclick: onClick });
-  btn.setAttribute('aria-label', `${label} ${host}`);
-  li.append(img, name, info, btn);
+  li.append(img, name, info, ...buttons);
   return li;
 }
 
-function toast(msg, undo) {
+function toast(msg, actionLabel, action) {
   $('toast-msg').textContent = msg;
-  $('toast-undo').hidden = !undo;
-  $('toast-undo').onclick = () => { $('toast').hidden = true; undo(); };
+  $('toast-undo').hidden = !action;
+  $('toast-undo').textContent = actionLabel ?? '';
+  $('toast-undo').onclick = () => { $('toast').hidden = true; action(); };
   $('toast').hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000);
+  toastTimer = setTimeout(() => { $('toast').hidden = true; }, action ? 10000 : 5000);
 }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const pages = n => plural(n, 'página antiga', 'páginas antigas');
 
 function render() {
-  $('blocked').replaceChildren(...domains.map(d => row(d, '', 'Remover', () => unblock(d))));
+  $('blocked').replaceChildren(...domains.map(d => {
+    const n = oldUrls.get(d)?.length ?? 0;
+    return n
+      ? row(d, `${pages(n)} no histórico`, button('Apagar', d, () => purge([d])), button('Remover', d, () => unblock(d)))
+      : row(d, '', button('Remover', d, () => unblock(d)));
+  }));
   $('blocked-empty').hidden = domains.length > 0;
   $('blocked-count').textContent = domains.length || '';
-  $('purge-all').hidden = domains.length === 0;
+  $('purge-all').hidden = domains.filter(d => oldUrls.get(d)?.length).length < 2;
 
   const q = $('filter').value.trim().toLowerCase();
   const sites = groupRecent(recent, domains).filter(s => s.host.includes(q));
-  $('recent').replaceChildren(...sites.map(s => row(s.host, plural(s.visits, 'visita', 'visitas'), 'Bloquear', () => block(s.host))));
+  $('recent').replaceChildren(...sites.map(s => row(s.host, plural(s.visits, 'visita', 'visitas'), button('Bloquear', s.host, () => block(s.host)))));
   $('recent-empty').hidden = sites.length > 0;
 }
 
@@ -53,16 +65,21 @@ async function save(next) {
   render();
 }
 
-// Apaga do histórico todas as visitas passadas dos domínios.
+async function findOld(list) {
+  for (const d of list) {
+    const items = await chrome.history.search({ text: d, startTime: 0, maxResults: 100000 });
+    oldUrls.set(d, items.map(i => i.url).filter(url => isBlocked(url, [d])));
+  }
+}
+
 async function purge(list) {
   let n = 0;
   for (const d of list) {
-    const items = await chrome.history.search({ text: d, startTime: 0, maxResults: 100000 });
-    for (const { url } of items) {
-      if (isBlocked(url, [d])) { await chrome.history.deleteUrl({ url }); n++; }
-    }
+    for (const url of oldUrls.get(d) ?? []) { await chrome.history.deleteUrl({ url }); n++; }
+    oldUrls.set(d, []);
   }
-  return n;
+  await loadRecent();
+  toast(n ? `${pages(n)} ${n === 1 ? 'apagada' : 'apagadas'}` : 'Nada para apagar');
 }
 
 async function loadRecent() {
@@ -72,15 +89,16 @@ async function loadRecent() {
 
 async function block(d) {
   if (domains.includes(d)) return toast(`${d} já está bloqueado`);
+  await findOld([d]);
   await save([...domains, d]);
-  const n = await purge([d]);
-  await loadRecent();
-  toast(`${d} bloqueado` + (n ? ` · ${plural(n, 'página antiga apagada', 'páginas antigas apagadas')}` : ''));
+  const n = oldUrls.get(d).length;
+  if (n) toast(`${d} bloqueado · ${pages(n)} no histórico`, 'Apagar', () => purge([d]));
+  else toast(`${d} bloqueado`);
 }
 
 async function unblock(d) {
   await save(domains.filter(x => x !== d));
-  toast(`${d} desbloqueado`, () => save([...domains, d]));
+  toast(`${d} desbloqueado`, 'Desfazer', () => save([...domains, d]));
 }
 
 $('add-form').onsubmit = async e => {
@@ -100,18 +118,10 @@ $('add-form').onsubmit = async e => {
 $('add-input').oninput = () => { $('add-error').textContent = ''; $('add-input').removeAttribute('aria-invalid'); };
 $('filter').oninput = render;
 
-$('purge-all').onclick = async () => {
-  const btn = $('purge-all');
-  btn.disabled = true;
-  btn.textContent = 'Apagando…';
-  const n = await purge(domains);
-  btn.disabled = false;
-  btn.textContent = 'Apagar visitas antigas de todos';
-  await loadRecent();
-  toast(n ? `${plural(n, 'página antiga apagada', 'páginas antigas apagadas')}` : 'Nada para apagar: o histórico já está limpo');
-};
+$('purge-all').onclick = () => purge(domains);
 
 chrome.storage.onChanged.addListener(c => { if (c.domains) { domains = c.domains.newValue ?? []; render(); } });
 
 ({ domains = [] } = await chrome.storage.sync.get('domains'));
+await findOld(domains);
 await loadRecent();
