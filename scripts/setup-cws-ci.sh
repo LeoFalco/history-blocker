@@ -9,10 +9,14 @@ SA_NAME=cws-publisher
 SA="$SA_NAME@$PROJECT.iam.gserviceaccount.com"
 
 gcloud projects describe "$PROJECT" >/dev/null 2>&1 || gcloud projects create "$PROJECT" --name "History Blocker CI"
-gcloud services enable chromewebstore.googleapis.com iamcredentials.googleapis.com sts.googleapis.com --project "$PROJECT"
+gcloud services enable chromewebstore.googleapis.com iam.googleapis.com iamcredentials.googleapis.com sts.googleapis.com --project "$PROJECT"
 
 gcloud iam service-accounts describe "$SA" --project "$PROJECT" >/dev/null 2>&1 ||
   gcloud iam service-accounts create "$SA_NAME" --project "$PROJECT" --display-name "Chrome Web Store publisher"
+
+# Em projeto recém-criado, ser Owner não bastou para criar o pool; este papel resolveu.
+gcloud projects add-iam-policy-binding "$PROJECT" --member "user:$(gcloud config get-value account)" \
+  --role roles/iam.workloadIdentityPoolAdmin --condition=None >/dev/null
 
 gcloud iam workload-identity-pools describe github --project "$PROJECT" --location global >/dev/null 2>&1 ||
   gcloud iam workload-identity-pools create github --project "$PROJECT" --location global --display-name GitHub
