@@ -19,6 +19,14 @@ Extensão para Chrome/Edge/Brave que impede sites da sua lista de aparecerem no 
 - **Apagar todas as páginas antigas:** aparece quando mais de um site bloqueado ainda tem visitas antigas.
 - **Remover:** desbloqueia o site (dá para desfazer pelo aviso que aparece).
 
+## Ainda aparece nas sugestões da barra de endereço?
+
+O Chrome não deixa extensões esconderem sugestões, então:
+
+1. Apague as páginas antigas do site pela página da extensão.
+2. Na barra de endereço, selecione a sugestão com as setas e aperte `Shift+Delete` (Mac: `Shift+Fn+Delete`), ou clique no X dela.
+3. Ela também pode vir dos favoritos, de uma aba aberta ou, se for pesquisa sugerida, da sua conta Google (apague em myactivity.google.com).
+
 ## Limites
 
 - Não é modo anônimo: cookies, cache e o histórico do servidor/provedor não mudam.

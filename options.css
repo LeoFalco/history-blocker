@@ -50,3 +50,11 @@ button:hover { background: var(--hover); }
   padding: 10px 16px; border-radius: 10px; box-shadow: 0 6px 24px #0003; font-size: 14px; max-width: calc(100% - 40px); }
 .toast .link { color: inherit; text-decoration: underline; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+.tip { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 20px; font-size: 14px; }
+.tip summary { cursor: pointer; font-weight: 600; }
+.tip ol { padding-left: 20px; margin: 12px 0; }
+.tip li + li { margin-top: 6px; }
+.tip a { color: var(--focus); }
+.tip p { font-size: 13px; }
+kbd { font: 12px ui-monospace, monospace; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 0 5px; background: var(--bg); }
