@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: write
+  id-token: write
 
 jobs:
   release:
@@ -29,30 +30,34 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "$GITHUB_REF_NAME" "$ZIP" --title "$GITHUB_REF_NAME" --generate-notes
 
+      - name: Autenticar no Google
+        id: gcp
+        if: vars.CWS_SERVICE_ACCOUNT != ''
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.CWS_SERVICE_ACCOUNT }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/chromewebstore
+
       - name: Enviar para a Chrome Web Store
-        if: vars.CWS_EXTENSION_ID != ''
+        if: vars.CWS_SERVICE_ACCOUNT != ''
         env:
-          CLIENT_ID: ${{ secrets.CWS_CLIENT_ID }}
-          CLIENT_SECRET: ${{ secrets.CWS_CLIENT_SECRET }}
-          REFRESH_TOKEN: ${{ secrets.CWS_REFRESH_TOKEN }}
+          TOKEN: ${{ steps.gcp.outputs.access_token }}
           PUBLISHER_ID: ${{ vars.CWS_PUBLISHER_ID }}
           EXTENSION_ID: ${{ vars.CWS_EXTENSION_ID }}
         run: |
           set -euo pipefail
-          token=$(curl -sfS https://oauth2.googleapis.com/token \
-            --data-urlencode client_id="$CLIENT_ID" --data-urlencode client_secret="$CLIENT_SECRET" \
-            --data-urlencode refresh_token="$REFRESH_TOKEN" --data-urlencode grant_type=refresh_token | jq -r .access_token)
-          echo "::add-mask::$token"
           api=https://chromewebstore.googleapis.com
           item="publishers/$PUBLISHER_ID/items/$EXTENSION_ID"
 
-          curl -sS -X POST -H "Authorization: Bearer $token" -T "$ZIP" "$api/upload/v2/$item:upload" | tee upload.json
+          curl -sS -X POST -H "Authorization: Bearer $TOKEN" -T "$ZIP" "$api/upload/v2/$item:upload" | tee upload.json
           state=$(jq -r .uploadState upload.json)
           for _ in $(seq 30); do
             [ "$state" = IN_PROGRESS ] || break
             sleep 10
-            state=$(curl -sfS -H "Authorization: Bearer $token" "$api/v2/$item:fetchStatus" | jq -r '.lastAsyncUploadState // "IN_PROGRESS"')
+            state=$(curl -sfS -H "Authorization: Bearer $TOKEN" "$api/v2/$item:fetchStatus" | jq -r '.lastAsyncUploadState // "IN_PROGRESS"')
           done
           [ "$state" = SUCCEEDED ] || { echo "Upload terminou em $state"; exit 1; }
 
-          curl -sfS -X POST -H "Authorization: Bearer $token" "$api/v2/$item:publish" | tee publish.json
+          curl -sfS -X POST -H "Authorization: Bearer $TOKEN" "$api/v2/$item:publish" | tee publish.json

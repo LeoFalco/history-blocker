@@ -48,17 +48,12 @@ Privacidade: veja [PRIVACY.md](PRIVACY.md).
 
 O workflow `.github/workflows/release.yml` roda os testes, cria a release no GitHub com o zip e, se as credenciais abaixo existirem, envia a versão para a Chrome Web Store, que a coloca em análise.
 
-### Credenciais da Chrome Web Store (uma vez)
+### Publicação automática na Chrome Web Store (uma vez)
 
-A primeira versão precisa ser enviada pelo painel da loja; a API só atualiza itens que já existem.
+A primeira versão precisa ser enviada pelo painel da loja; a API só atualiza itens que já existem. Depois:
 
-1. No [Google Cloud Console](https://console.cloud.google.com/), crie um projeto, ative a **Chrome Web Store API**, configure a tela de consentimento OAuth (tipo Externo, com você como usuário) e **publique-a em Produção**: em modo Teste o refresh token expira em 7 dias.
-2. Crie um **ID do cliente OAuth** do tipo **App para computador** e anote o client ID e o client secret.
-3. Gere o refresh token: no [OAuth Playground](https://developers.google.com/oauthplayground), em ⚙️ marque *Use your own OAuth credentials*, cole o client ID e o secret, autorize o escopo `https://www.googleapis.com/auth/chromewebstore` e troque o código por tokens.
-4. No GitHub, em *Settings → Secrets and variables → Actions*:
-   - Secrets: `CWS_CLIENT_ID`, `CWS_CLIENT_SECRET`, `CWS_REFRESH_TOKEN`
-   - Variables: `CWS_PUBLISHER_ID` (o ID que aparece na URL do painel da loja) e `CWS_EXTENSION_ID` (o ID do item)
+1. `gcloud auth login` e `gh auth login`.
+2. `./scripts/setup-cws-ci.sh`: cria um projeto no Google Cloud com uma conta de serviço que só este repositório, e só em tags `v*`, consegue usar (Workload Identity Federation, sem chaves nem segredos), e grava as variáveis no GitHub.
+3. No painel da loja, em **Conta**, adicione o e-mail da conta de serviço que o script mostra no fim.
 
-## Licença
-
-MIT
+As variáveis `CWS_PUBLISHER_ID` (ID na URL do painel) e `CWS_EXTENSION_ID` (ID do item) também precisam existir no repositório.
